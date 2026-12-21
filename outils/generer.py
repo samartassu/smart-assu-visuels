@@ -5,7 +5,7 @@ Usage : python3 outils/generer.py semaine.json DOSSIER_SORTIE
 
 Le JSON est une liste d'objets :
 {
-  "fichier": "2026-12-21-post-auto-resilie.png",
+  "fichier": "2026-12-21-post-auto-resilie.jpg",   # .jpg pour les posts (TikTok refuse le PNG), .png pour les stories
   "format": "post" | "story",
   "etiquette": "Assurance auto",           # petite pastille au-dessus du titre
   "titre": "Résilié par votre assureur ?",  # 2 à 6 mots
@@ -121,10 +121,15 @@ def main():
             f = os.path.join(tmp, "p.html")
             open(f, "w", encoding="utf-8").write(doc)
             dest = os.path.join(sortie, v["fichier"])
+            jpeg = dest.lower().endswith((".jpg", ".jpeg"))
+            capture = os.path.join(tmp, "capture.png") if jpeg else dest
             subprocess.run([exe, "--headless=new", "--no-sandbox", "--disable-gpu", "--hide-scrollbars",
                             "--allow-file-access-from-files", "--virtual-time-budget=3000",
-                            f"--window-size={w},{h}", f"--screenshot={dest}", "file://" + f],
+                            f"--window-size={w},{h}", f"--screenshot={capture}", "file://" + f],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+            if jpeg:  # TikTok refuse le PNG : les posts sont enregistrés en JPEG
+                from PIL import Image
+                Image.open(capture).convert("RGB").save(dest, quality=92)
             print("ok", dest)
 
 
